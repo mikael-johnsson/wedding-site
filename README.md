@@ -63,6 +63,7 @@ Guest {
 
 PersonInfo {
   name, attending, allergies, mealChoice, mealChoiceFriday, notes, transport
+  email                          // only collected for the primary guest; "" for plusOne and older RSVPs
   daysAttending: ("friday" | "saturday" | "sunday")[]
   daysOvernighting: ("friday" | "saturday")[]
 }

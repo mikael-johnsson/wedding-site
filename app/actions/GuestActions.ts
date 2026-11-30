@@ -15,6 +15,7 @@ type PersonInput = {
 	daysAttending: WeddingDay[];
 	daysOvernighting: WeddingDay[];
 	transport: string;
+	email: string;
 };
 
 const weddingDays: WeddingDay[] = ["friday", "saturday", "sunday"];
@@ -63,6 +64,7 @@ const readPerson = (formData: FormData, prefix: string): PersonInput => {
 		daysAttending: readDays(formData, `${prefix}DaysAttending`),
 		daysOvernighting: readDays(formData, `${prefix}DaysOvernighting`),
 		transport: readString(formData, `${prefix}Transport`),
+		email: readString(formData, `${prefix}Email`),
 	};
 };
 
@@ -98,14 +100,13 @@ export const saveGuestRsvp = async (formData: FormData) => {
 		const numberOfGuests =
 			(primaryGuest.attending ? 1 : 0) + (plusOne?.attending ? 1 : 0);
 
-		const res = await GuestModel.create({
+		await GuestModel.create({
 			primaryGuest,
 			plusOne,
 			submissionToken,
 			numberOfGuests,
 			rsvpSubmittedAt: new Date(),
 		});
-		console.log("Res", res);
 
 		redirectPath = primaryGuest.attending
 			? "/?submitted=osaSuccess"

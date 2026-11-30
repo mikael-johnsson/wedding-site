@@ -13,6 +13,7 @@ export type PersonInfo = {
 	daysAttending?: WeddingDay[];
 	daysOvernighting?: OvernightDay[];
 	transport?: string;
+	email?: string;
 };
 
 export type Guest = {
@@ -66,6 +67,7 @@ const personInfoSchema = new Schema<PersonInfo>(
 			enum: ["friday", "saturday"],
 		},
 		transport: { type: String, required: false, default: "" },
+		email: { type: String, required: false, default: "" },
 	},
 	{ _id: false },
 );

@@ -186,6 +186,24 @@ function PersonSection({
 							required={attending === true}
 						/>
 					</div>
+					{prefix === "primary" && (
+						<div>
+							<label
+								className={labelClasses}
+								htmlFor={`${prefix}Email`}
+							>
+								E-post
+							</label>
+							<input
+								className={fieldClasses}
+								id={`${prefix}Email`}
+								name={`${prefix}Email`}
+								type="email"
+								required
+								placeholder="Till exempel dolly.parton@countrymusicrocks.com"
+							/>
+						</div>
+					)}
 				</>
 			)}
 		</fieldset>
