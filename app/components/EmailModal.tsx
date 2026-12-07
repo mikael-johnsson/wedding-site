@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Dispatch, SetStateAction, SubmitEvent } from "react";
+import { Dispatch, SetStateAction, SubmitEvent, useState } from "react";
 
 type EmailModalProps = {
 	setIsModalOpen: Dispatch<SetStateAction<boolean>>;
@@ -9,6 +9,10 @@ type EmailModalProps = {
 
 const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 	const router = useRouter();
+	// True while the request is in flight; disables "Skicka" so a double click
+	// can't send the same email twice.
+	const [sending, setSending] = useState(false);
+
 	const handleSend = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		const formData = new FormData(e.currentTarget);
@@ -16,19 +20,28 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 		const email = formData.get("email") as string;
 		const message = formData.get("message") as string;
 
+		setSending(true);
 		try {
-			await fetch("/api/email", {
+			const response = await fetch("/api/email", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify({ name, email, message }),
 			});
+			// fetch only throws on network failure; a 500 from the server still
+			// resolves, so we must check the status ourselves.
+			if (!response.ok) {
+				throw new Error(`Email API responded with ${response.status}`);
+			}
 			router.push("/?submitted=emailSuccess");
 			setIsModalOpen(false);
 		} catch (error) {
+			// The modal stays open so the guest can retry without retyping.
 			console.error("Error sending email:", error);
 			router.push("/?submitted=emailError");
+		} finally {
+			setSending(false);
 		}
 	};
 	return (
@@ -69,8 +82,12 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 						/>
 					</div>
 					<div className="flex gap-3 mt-2 justify-end">
-						<button className="border rounded p-2 bg-text-black text-bg-primary hover:cursor-pointer">
-							Skicka
+						<button
+							type="submit"
+							disabled={sending}
+							className="border rounded p-2 bg-text-black text-bg-primary hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+						>
+							{sending ? "Skickar..." : "Skicka"}
 						</button>
 						<button
 							onClick={() => setIsModalOpen(false)}
