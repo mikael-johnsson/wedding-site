@@ -101,7 +101,7 @@ A server component that queries Mongo directly. URL search params drive the stat
 - `?attending=attending|not-attending` filters on `primaryGuest.attending`.
 - `?openAll=false` collapses all `GuestCard`s.
 
-Totals are always computed from the _unfiltered_ collection, using `lib/weddingDaysAttendees.ts` (attendees per day) and `lib/overnightStays.ts` (overnights per night); both count primary guest and plus-one separately. Deleting a guest calls the `deleteGuest` server action, which then runs `revalidatePath("/guests")`.
+Totals are always computed from the _unfiltered_ collection, using `lib/weddingDaysAttendees.ts` (attendees per day) and `lib/overnightStays.ts` (overnights per night); both count primary guest and plus-one separately. Deleting a guest calls the `deleteGuest` server action, which first checks `checkAuth()` (server actions are public endpoints, so hiding the button is not enough) and then runs `revalidatePath("/guests")`.
 
 ### PDF export
 
@@ -128,7 +128,6 @@ Environment variables (read from `.env.local`):
 
 ## Known limitations
 
-- The `deleteGuest` server action does not check authentication itself. Only the `/guests` page rendering is gated, and Server Actions are publicly callable endpoints. An auth check should be added inside the action.
 - `/api/pdf` is not authenticated and trusts the guest data sent in the request body.
 - The sender address in `lib/EmailTransporter.ts` is hard-coded rather than read from the environment.
 - Schema changes are not migrated. Documents created before a model change (for example without `daysAttending` or `submissionToken`) may be missing fields, so code must tolerate `undefined` for those.

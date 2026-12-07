@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connectDB } from "../lib/db";
 import GuestModel, { WeddingDay } from "../models/Guest";
 import { revalidatePath } from "next/cache";
+import { checkAuth } from "./UserActions";
 
 type PersonInput = {
 	name: string;
@@ -130,7 +131,17 @@ export const saveGuestRsvp = async (formData: FormData) => {
 	redirect(redirectPath);
 };
 
+/**
+ * Deletes one guest RSVP. Only logged-in admins may do this.
+ * @param guestId the MongoDB _id of the guest document to delete
+ */
 export const deleteGuest = async (guestId: string) => {
+	// Server actions are public POST endpoints: hiding the delete button for
+	// logged-out visitors is not enough, so the action checks auth itself.
+	if (!(await checkAuth())) {
+		throw new Error("Not authorized");
+	}
+
 	await connectDB();
 	await GuestModel.findByIdAndDelete(guestId);
 	revalidatePath("/guests");
