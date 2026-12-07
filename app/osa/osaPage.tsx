@@ -114,7 +114,7 @@ const OSAPage = () => {
 							value={submissionToken}
 						/>
 					) : null}
-					<div className={`opacity-50 md:w-175`}>
+					<div className={`opacity-50 w-full md:max-w-175`}>
 						<fieldset
 							className={`grid gap-4 rounded-2xl border border-stone-200 bg-stone-50 p-5 ${openForm ? "hidden" : "block"}`}
 						>

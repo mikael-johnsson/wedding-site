@@ -18,7 +18,7 @@ export default async function Home() {
 		<main className="flex flex-col gap-35 items-center w-full">
 			<section
 				id="hem"
-				className={`w-screen scroll-mt-40 py-7 mx-auto`}
+				className={`w-full scroll-mt-40 py-7 mx-auto`}
 			>
 				<div className="md:w-[85%] pt-30 xl:pt-20 flex justify-center items-center gap-35 mx-auto ">
 					<div className="flex flex-col items-center justify-evenly gap-16">
@@ -37,7 +37,9 @@ export default async function Home() {
 								Tre dagar med er -<br /> våra favoritmänniskor
 							</p>
 						</div>
-						<div className="w-[90%] h-80 ml-10 mt-10 -rotate-8 shadow-3xl">
+						{/* Narrower and no left margin on phones: tilting the box makes it ~40px
+						    wider than its width, which pushed the photo off-screen. */}
+						<div className="w-[80%] sm:w-[90%] h-80 sm:ml-10 mt-10 -rotate-8 shadow-3xl">
 							<Image
 								src="/4-1-cropped.jpeg"
 								alt="Tre bilder på Simon och Olivia"
