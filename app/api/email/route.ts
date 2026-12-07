@@ -1,5 +1,6 @@
 import EmailTemplate from "@/app/components/EmailTemplate";
 import { emailFieldLimits } from "@/app/lib/emailLimits";
+import { honeypotFieldName, isHoneypotFilled } from "@/app/lib/honeypot";
 import { resend } from "@/app/lib/resend";
 import { NextResponse } from "next/server";
 
@@ -23,6 +24,13 @@ const readField = (value: unknown, maxLength: number): string | null => {
 export async function POST(req: Request) {
 	// req.json() throws on a body that isn't valid JSON; treat that as bad input.
 	const body: Record<string, unknown> = await req.json().catch(() => ({}));
+
+	// A bot filled in the invisible honeypot field: answer "sent" so the bot gets
+	// no hint it was caught, but send nothing.
+	if (isHoneypotFilled(body[honeypotFieldName])) {
+		return NextResponse.json({ message: "Email sent successfully" }, { status: 200 });
+	}
+
 	const name = readField(body.name, emailFieldLimits.name);
 	const email = readField(body.email, emailFieldLimits.email);
 	const message = readField(body.message, emailFieldLimits.message);

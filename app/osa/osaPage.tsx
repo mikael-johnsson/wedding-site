@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveGuestRsvp } from "../actions/GuestActions";
 import PersonSection from "./formComponents/PersonSection";
+import HoneypotField from "../components/HoneypotField";
 import { toast } from "sonner";
 import SubmissionNotice from "./formComponents/SubmissionNotice";
 import { submissionMessages, SubmissionStatus } from "../models/Toasts";
@@ -114,6 +115,7 @@ const OSAPage = () => {
 							value={submissionToken}
 						/>
 					) : null}
+					<HoneypotField />
 					<div className={`opacity-50 w-full md:max-w-175`}>
 						<fieldset
 							className={`grid gap-4 rounded-2xl border border-stone-200 bg-stone-50 p-5 ${openForm ? "hidden" : "block"}`}

@@ -94,6 +94,8 @@ PersonInfo {
 
 **Idempotency:** the unique sparse index on `submissionToken` is the real guarantee against duplicates (double clicks, retries, concurrent invocations). On a Mongo duplicate-key error (`code 11000`) the action looks up the existing document and redirects to the same success/declined status without inserting again. The index is _sparse_ so legacy documents without a token remain valid. Validation failures happen before the insert, so they do not consume the token. See `planning/features.md` for the full plan.
 
+**Spam protection:** both public forms (RSVP and contact email) contain an invisible honeypot field (`components/HoneypotField.tsx`, name in `lib/honeypot.ts`). People never see it, but simple bots fill in every field. If it has a value, `saveGuestRsvp` and `/api/email` answer with a fake success and save or send nothing. This stops simple bots only, not a script written for this site; the next step would be rate limiting or a CAPTCHA.
+
 ### Admin guest list (`/guests`)
 
 A server component that queries Mongo directly. URL search params drive the state:

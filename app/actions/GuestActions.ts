@@ -6,6 +6,7 @@ import GuestModel, { WeddingDay } from "../models/Guest";
 import { revalidatePath } from "next/cache";
 import { checkAuth } from "./UserActions";
 import { rsvpFieldLimits } from "../lib/rsvpLimits";
+import { honeypotFieldName, isHoneypotFilled } from "../lib/honeypot";
 
 type PersonInput = {
 	name: string;
@@ -83,6 +84,13 @@ const readPerson = (formData: FormData, prefix: string): PersonInput => {
 };
 
 export const saveGuestRsvp = async (formData: FormData) => {
+	// A bot filled in the invisible honeypot field: pretend it worked so the bot
+	// gets no hint it was caught, but save nothing. (Outside the try block,
+	// because redirect() works by throwing.)
+	if (isHoneypotFilled(formData.get(honeypotFieldName))) {
+		redirect("/?submitted=osaSuccess");
+	}
+
 	let redirectPath = "/?submitted=osaError";
 	let submissionToken = "";
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Dispatch, SetStateAction, SubmitEvent, useState } from "react";
 import { emailFieldLimits } from "../lib/emailLimits";
+import HoneypotField from "./HoneypotField";
 
 // Phones: label above the field, full width. From sm: up: label and field side by side.
 const rowClasses = "flex flex-col gap-1 sm:flex-row sm:justify-between";
@@ -20,10 +21,8 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 
 	const handleSend = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		const formData = new FormData(e.currentTarget);
-		const name = formData.get("name") as string;
-		const email = formData.get("email") as string;
-		const message = formData.get("message") as string;
+		// Every field in the form (name, email, message and the honeypot), as an object
+		const fields = Object.fromEntries(new FormData(e.currentTarget));
 
 		setSending(true);
 		try {
@@ -32,7 +31,7 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 				headers: {
 					"Content-Type": "application/json",
 				},
-				body: JSON.stringify({ name, email, message }),
+				body: JSON.stringify(fields),
 			});
 			// fetch only throws on network failure; a 500 from the server still
 			// resolves, so we must check the status ourselves.
@@ -58,6 +57,7 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 					onSubmit={handleSend}
 					className="flex flex-col gap-2 w-full"
 				>
+					<HoneypotField />
 					<div className={rowClasses}>
 						<label htmlFor="name">Namn:</label>
 						<input
