@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveGuestRsvp } from "../actions/GuestActions";
 import PersonSection from "./formComponents/PersonSection";
+import HoneypotField from "../components/HoneypotField";
 import { toast } from "sonner";
 import SubmissionNotice from "./formComponents/SubmissionNotice";
 import { submissionMessages, SubmissionStatus } from "../models/Toasts";
@@ -34,13 +35,25 @@ const OSAPage = () => {
 	const status = (searchParams.get("submitted") as SubmissionStatus) || null;
 	const message = submissionMessages[status];
 
+	// When the server confirms a saved RSVP, the next submission (e.g. another
+	// person on the same phone) needs a fresh token. Reusing the old one would make
+	// the server treat it as a duplicate and silently skip saving it.
+	// This is React's "adjust state when a value changes" pattern: comparing with
+	// the previous status during render, instead of setting state in an effect.
+	const [previousStatus, setPreviousStatus] = useState(status);
+	if (status !== previousStatus) {
+		setPreviousStatus(status);
+		if (status === "osaSuccess" || status === "osaDeclined") {
+			setSubmissionToken(crypto.randomUUID());
+		}
+	}
+
 	useEffect(() => {
 		if (status === "osaSuccess") {
 			toast.success(message);
-		} else if (status === "osaDeclined") {
+		} else if (status === "osaDeclined" || status === "osaError") {
 			toast.error(message);
 		}
-
 		window.history.replaceState(
 			null,
 			"",
@@ -102,7 +115,8 @@ const OSAPage = () => {
 							value={submissionToken}
 						/>
 					) : null}
-					<div className={`opacity-50 md:w-175`}>
+					<HoneypotField />
+					<div className={`opacity-50 w-full md:max-w-175`}>
 						<fieldset
 							className={`grid gap-4 rounded-2xl border border-stone-200 bg-stone-50 p-5 ${openForm ? "hidden" : "block"}`}
 						>

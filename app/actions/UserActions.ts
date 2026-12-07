@@ -7,26 +7,13 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-/**
- * Creates a new user
- * @param formData FormData containing username and password
- * @returns a promise resolving to the created user DTO
- */
-export const createUser = async (formData: FormData) => {
-  const username = formData.get("username") as string;
-  const password = formData.get("password") as string;
+// How long a login lasts, in seconds (24 hours). Used for both the token and
+// the cookie so they expire together; otherwise the browser keeps sending a
+// token that is already dead.
+const sessionSeconds = 60 * 60 * 24;
 
-  await connectDB();
-  const existingUser = await UserModel.findOne({ username });
-  if (existingUser) {
-    throw new Error("Username already exists");
-  }
-  const hashedPassword = await bcrypt.hash(password, 10);
-  await UserModel.create({
-    username,
-    password: hashedPassword,
-  });
-};
+// There is intentionally no "create user" action: the admin account already exists,
+// and every exported server action is a public endpoint anyone could call.
 
 /**
  * Logs in a user
@@ -37,14 +24,19 @@ export const loginUser = async (formData: FormData) => {
   const username = formData.get("username") as string;
   const password = formData.get("password") as string;
 
+  // A wrong username or password is a normal user mistake, not a crash: send
+  // them back to the login page with a flag so it can show a message.
+  // Both cases use the same flag so attackers can't tell which part was wrong.
+  const invalidLoginPath = "/login?error=invalid";
+
   await connectDB();
   const user = await UserModel.findOne({ username });
   if (!user) {
-    throw new Error("Invalid username or password");
+    redirect(invalidLoginPath);
   }
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) {
-    throw new Error("Invalid username or password");
+    redirect(invalidLoginPath);
   }
 
   const jwtSecret = process.env.JWT_SECRET;
@@ -52,7 +44,9 @@ export const loginUser = async (formData: FormData) => {
     throw new Error("JWT_SECRET is not defined in environment variables");
   }
 
-  const token = jwt.sign({ userId: user._id }, jwtSecret, { expiresIn: "1h" });
+  const token = jwt.sign({ userId: user._id }, jwtSecret, {
+    expiresIn: sessionSeconds,
+  });
 
   const cookieStore = await cookies();
 
@@ -63,7 +57,7 @@ export const loginUser = async (formData: FormData) => {
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24,
+    maxAge: sessionSeconds,
   });
 
   redirect("/");

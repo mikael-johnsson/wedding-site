@@ -10,7 +10,7 @@ Wedding website for a happy couple getting married in 2027. It is a single-page 
 | Language    | TypeScript                                                              |
 | Styling     | Tailwind CSS 4 (`@tailwindcss/postcss`), design tokens in `app/styles/` |
 | Database    | MongoDB via Mongoose 9                                                  |
-| Email       | Nodemailer (Gmail SMTP), HTML rendered with `react-email`               |
+| Email       | Resend, HTML rendered with `react-email`                                |
 | PDF         | `pdfkit`, generated server-side                                         |
 | UI feedback | `sonner` toasts                                                         |
 
@@ -25,16 +25,16 @@ app/
 ├── osa/                  RSVP form (client) + formComponents/
 ├── helgen/ boende/ toast/ gifts/   Static content sections of the home page
 ├── guests/page.tsx       Admin guest list (server component, auth-gated)
-├── login/ signup/        Auth forms
+├── login/                Admin login form (no signup: admin accounts are created directly in the database)
 ├── actions/
 │   ├── GuestActions.ts   saveGuestRsvp, deleteGuest
-│   └── UserActions.ts    createUser, loginUser, checkAuth
+│   └── UserActions.ts    loginUser, checkAuth
 ├── api/
 │   ├── email/route.ts    POST: sends a message from the "toast" contact form
 │   └── pdf/route.ts      POST: renders the guest list as a PDF
 ├── components/           Header, GuestCard, PDFButton, EmailModal, CountdownClock, ...
 ├── models/               Mongoose schemas + TypeScript types/DTOs
-├── lib/                  db connection, mail transport, stats helpers
+├── lib/                  db connection, Resend client, stats helpers
 └── styles/               CSS variables and Tailwind theme tokens
 planning/                 Feature plans (e.g. duplicate-RSVP prevention)
 skills/                   Project-specific agent skills
@@ -86,13 +86,15 @@ PersonInfo {
 
 ### RSVP submission
 
-1. `OSAPage` (client) generates `crypto.randomUUID()` in a mount-only effect and stores it as a hidden `submissionToken` field. The submit button stays disabled until the token exists and while `useFormStatus().pending` is true.
+1. `OSAPage` (client) generates `crypto.randomUUID()` the first time the form is opened and stores it as a hidden `submissionToken` field. The submit button stays disabled until the token exists and while `useFormStatus().pending` is true.
 2. The form posts `FormData` straight to the `saveGuestRsvp` server action.
-3. The action trims strings, parses checkbox groups with `FormData.getAll`, validates the token against a UUID regex and requires a name for the primary guest (and the plus-one if enabled). `numberOfGuests` is computed from the `attending` flags.
+3. The action trims strings (rejecting any longer than the limits in `lib/rsvpLimits.ts`, which the form also uses as `maxLength`), parses checkbox groups with `FormData.getAll`, validates the token against a UUID regex and requires a name for the primary guest (and the plus-one if enabled). `numberOfGuests` is computed from the `attending` flags.
 4. `GuestModel.create(...)` inserts the document.
-5. The action redirects to `/?submitted=<status>`. `OSAPage` reads that query param, shows a toast and then clears the param with `history.replaceState`.
+5. The action redirects to `/?submitted=<status>`. `OSAPage` reads that query param, shows a toast and then clears the param with `history.replaceState`. On success or decline it also generates a fresh token, because the redirect keeps the component's state: without a new token, a second RSVP sent from the same page would be treated as a duplicate and silently not saved.
 
 **Idempotency:** the unique sparse index on `submissionToken` is the real guarantee against duplicates (double clicks, retries, concurrent invocations). On a Mongo duplicate-key error (`code 11000`) the action looks up the existing document and redirects to the same success/declined status without inserting again. The index is _sparse_ so legacy documents without a token remain valid. Validation failures happen before the insert, so they do not consume the token. See `planning/features.md` for the full plan.
+
+**Spam protection:** both public forms (RSVP and contact email) contain an invisible honeypot field (`components/HoneypotField.tsx`, name in `lib/honeypot.ts`). People never see it, but simple bots fill in every field. If it has a value, `saveGuestRsvp` and `/api/email` answer with a fake success and save or send nothing. This stops simple bots only, not a script written for this site; the next step would be rate limiting or a CAPTCHA.
 
 ### Admin guest list (`/guests`)
 
@@ -101,7 +103,7 @@ A server component that queries Mongo directly. URL search params drive the stat
 - `?attending=attending|not-attending` filters on `primaryGuest.attending`.
 - `?openAll=false` collapses all `GuestCard`s.
 
-Totals are always computed from the _unfiltered_ collection, using `lib/weddingDaysAttendees.ts` (attendees per day) and `lib/overnightStays.ts` (overnights per night); both count primary guest and plus-one separately. Deleting a guest calls the `deleteGuest` server action, which then runs `revalidatePath("/guests")`.
+Totals are always computed from the _unfiltered_ collection, using `lib/weddingDaysAttendees.ts` (attendees per day) and `lib/overnightStays.ts` (overnights per night); both count primary guest and plus-one separately. Deleting a guest calls the `deleteGuest` server action, which first checks `checkAuth()` (server actions are public endpoints, so hiding the button is not enough) and then runs `revalidatePath("/guests")`.
 
 ### PDF export
 
@@ -109,7 +111,7 @@ Totals are always computed from the _unfiltered_ collection, using `lib/weddingD
 
 ### Contact email
 
-`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route verifies the Nodemailer transport, renders `components/EmailTemplate.tsx` to HTML with `react-email`'s `render` and sends it through Gmail SMTP.
+`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route sends `components/EmailTemplate.tsx` through Resend (`lib/resend.ts`) to the addresses in `EMAIL_TO`. The recipients are kept in the environment, not in code, because the repo is public. The route rejects (400) any request where a field is missing, not a string, empty or longer than the limits in `lib/emailLimits.ts` (the same limits are used as `maxLength` in the form). The guest's address is set as `replyTo`, so replying from the inbox answers the guest.
 
 ### Database connection
 
@@ -123,12 +125,11 @@ Environment variables (read from `.env.local`):
 | --------------------- | -------------------------------------------------------------------- |
 | `MONGODB_URI`         | MongoDB connection string (app throws on startup if missing)         |
 | `JWT_SECRET`          | Signing and verifying auth tokens                                    |
-| `GOOGLE_APP_PASSWORD` | Gmail SMTP app password for Nodemailer                               |
-| `RESEND_API_KEY`      | Present, and `resend` is a dependency, but no code currently uses it |
+| `RESEND_API_KEY`      | Sending the contact email through Resend                             |
+| `EMAIL_FROM`          | Sender address; must be on the domain verified in Resend             |
+| `EMAIL_TO`            | Comma-separated recipients of the contact email                      |
 
 ## Known limitations
 
-- `deleteGuest` and `createUser` server actions do not check authentication themselves. Only the `/guests` page rendering is gated, and Server Actions are publicly callable endpoints. Auth checks should be added inside the actions (and `/signup` should be restricted or removed once the admin user exists).
 - `/api/pdf` is not authenticated and trusts the guest data sent in the request body.
-- The sender address in `lib/EmailTransporter.ts` is hard-coded rather than read from the environment.
 - Schema changes are not migrated. Documents created before a model change (for example without `daysAttending` or `submissionToken`) may be missing fields, so code must tolerate `undefined` for those.

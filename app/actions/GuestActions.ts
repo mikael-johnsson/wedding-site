@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { connectDB } from "../lib/db";
 import GuestModel, { WeddingDay } from "../models/Guest";
 import { revalidatePath } from "next/cache";
+import { checkAuth } from "./UserActions";
+import { rsvpFieldLimits } from "../lib/rsvpLimits";
+import { honeypotFieldName, isHoneypotFilled } from "../lib/honeypot";
 
 type PersonInput = {
 	name: string;
@@ -32,10 +35,22 @@ const isDuplicateKeyError = (error: unknown): error is { code: number } => {
 	);
 };
 
-const readString = (formData: FormData, key: string) => {
+/**
+ * Reads a trimmed text field. Throws if it is longer than maxLength, which sends
+ * the guest to the osaError toast (only possible when bypassing the form).
+ */
+const readString = (
+	formData: FormData,
+	key: string,
+	maxLength: number = rsvpFieldLimits.text,
+) => {
 	const value = formData.get(key);
+	const trimmed = typeof value === "string" ? value.trim() : "";
 
-	return typeof value === "string" ? value.trim() : "";
+	if (trimmed.length > maxLength) {
+		throw new Error(`${key} is longer than ${maxLength} characters`);
+	}
+	return trimmed;
 };
 
 const readBoolean = (formData: FormData, key: string) => {
@@ -55,7 +70,7 @@ const readDays = (formData: FormData, key: string): WeddingDay[] => {
 
 const readPerson = (formData: FormData, prefix: string): PersonInput => {
 	return {
-		name: readString(formData, `${prefix}Name`),
+		name: readString(formData, `${prefix}Name`, rsvpFieldLimits.name),
 		attending: readBoolean(formData, `${prefix}Attending`),
 		allergies: readString(formData, `${prefix}Allergies`),
 		mealChoice: readString(formData, `${prefix}MealChoice`),
@@ -64,11 +79,18 @@ const readPerson = (formData: FormData, prefix: string): PersonInput => {
 		daysAttending: readDays(formData, `${prefix}DaysAttending`),
 		daysOvernighting: readDays(formData, `${prefix}DaysOvernighting`),
 		transport: readString(formData, `${prefix}Transport`),
-		email: readString(formData, `${prefix}Email`),
+		email: readString(formData, `${prefix}Email`, rsvpFieldLimits.email),
 	};
 };
 
 export const saveGuestRsvp = async (formData: FormData) => {
+	// A bot filled in the invisible honeypot field: pretend it worked so the bot
+	// gets no hint it was caught, but save nothing. (Outside the try block,
+	// because redirect() works by throwing.)
+	if (isHoneypotFilled(formData.get(honeypotFieldName))) {
+		redirect("/?submitted=osaSuccess");
+	}
+
 	let redirectPath = "/?submitted=osaError";
 	let submissionToken = "";
 
@@ -130,7 +152,17 @@ export const saveGuestRsvp = async (formData: FormData) => {
 	redirect(redirectPath);
 };
 
+/**
+ * Deletes one guest RSVP. Only logged-in admins may do this.
+ * @param guestId the MongoDB _id of the guest document to delete
+ */
 export const deleteGuest = async (guestId: string) => {
+	// Server actions are public POST endpoints: hiding the delete button for
+	// logged-out visitors is not enough, so the action checks auth itself.
+	if (!(await checkAuth())) {
+		throw new Error("Not authorized");
+	}
+
 	await connectDB();
 	await GuestModel.findByIdAndDelete(guestId);
 	revalidatePath("/guests");

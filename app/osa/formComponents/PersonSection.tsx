@@ -3,6 +3,7 @@
 import { useState } from "react";
 import DayCheckboxGroup from "./DayCheckboxGroup";
 import Link from "next/link";
+import { rsvpFieldLimits } from "../../lib/rsvpLimits";
 
 const fieldClasses =
 	"mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 shadow-sm outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200";
@@ -37,6 +38,7 @@ function PersonSection({
 				<input
 					className={fieldClasses}
 					id={`${prefix}Name`}
+					maxLength={rsvpFieldLimits.name}
 					name={`${prefix}Name`}
 					type="text"
 					required
@@ -86,6 +88,7 @@ function PersonSection({
 						<textarea
 							className={`${fieldClasses} min-h-18`}
 							id={`${prefix}Allergies`}
+							maxLength={rsvpFieldLimits.text}
 							name={`${prefix}Allergies`}
 							rows={2}
 							placeholder="Till exempel skaldjur eller dålig musik"
@@ -102,6 +105,7 @@ function PersonSection({
 						<input
 							className={fieldClasses}
 							id={`${prefix}MealChoice`}
+							maxLength={rsvpFieldLimits.text}
 							name={`${prefix}MealChoice`}
 							type="text"
 							placeholder="Till exempel kött eller vegetariskt"
@@ -119,6 +123,7 @@ function PersonSection({
 						<textarea
 							className={`${fieldClasses} min-h-18`}
 							id={`${prefix}Notes`}
+							maxLength={rsvpFieldLimits.text}
 							name={`${prefix}Notes`}
 							rows={2}
 							placeholder="Annan information vi behöver känna till"
@@ -142,6 +147,7 @@ function PersonSection({
 							<textarea
 								className={`${fieldClasses} min-h-18`}
 								id={`${prefix}MealChoiceFriday`}
+								maxLength={rsvpFieldLimits.text}
 								name={`${prefix}MealChoiceFriday`}
 								rows={2}
 								placeholder="Kött eller vegetariskt"
@@ -180,6 +186,7 @@ function PersonSection({
 						<input
 							className={fieldClasses}
 							id={`${prefix}Transport`}
+							maxLength={rsvpFieldLimits.text}
 							name={`${prefix}Transport`}
 							type="text"
 							placeholder="Till exempel egen bil, samåkning eller buss"
@@ -197,6 +204,7 @@ function PersonSection({
 							<input
 								className={fieldClasses}
 								id={`${prefix}Email`}
+								maxLength={rsvpFieldLimits.email}
 								name={`${prefix}Email`}
 								type="email"
 								required

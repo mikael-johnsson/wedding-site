@@ -18,7 +18,9 @@ export default function RootLayout({
 			lang="en"
 			className={`h-full antialiased`}
 		>
-			<body>
+			{/* overflow-x-clip: safety net so tilted/wide content never makes the page
+			    scroll sideways. "clip" (not "hidden") keeps the sticky header working. */}
+			<body className="overflow-x-clip">
 				<div className="px-4">
 					<Header />
 				</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatDays } from "../lib/formatDays";
 import { PersonInfo } from "../models/Guest";
 import DeleteGuestForm from "./DeleteGuestForm";
@@ -24,9 +24,14 @@ const GuestCard = ({
 }: GuestCardProps) => {
 	const [cardOpen, setCardOpen] = useState(defaultOpen);
 
-	useEffect(() => {
+	// When "Öppna/Stäng alla kort" changes defaultOpen, follow it. This is React's
+	// "adjust state when a value changes" pattern: compare with the previous value
+	// during render, instead of setting state in an effect.
+	const [previousDefaultOpen, setPreviousDefaultOpen] = useState(defaultOpen);
+	if (defaultOpen !== previousDefaultOpen) {
+		setPreviousDefaultOpen(defaultOpen);
 		setCardOpen(defaultOpen);
-	}, [defaultOpen]);
+	}
 
 	return (
 		<li
