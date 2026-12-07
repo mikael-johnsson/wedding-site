@@ -7,6 +7,11 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+// How long a login lasts, in seconds (24 hours). Used for both the token and
+// the cookie so they expire together; otherwise the browser keeps sending a
+// token that is already dead.
+const sessionSeconds = 60 * 60 * 24;
+
 // There is intentionally no "create user" action: the admin account already exists,
 // and every exported server action is a public endpoint anyone could call.
 
@@ -39,7 +44,9 @@ export const loginUser = async (formData: FormData) => {
     throw new Error("JWT_SECRET is not defined in environment variables");
   }
 
-  const token = jwt.sign({ userId: user._id }, jwtSecret, { expiresIn: "1h" });
+  const token = jwt.sign({ userId: user._id }, jwtSecret, {
+    expiresIn: sessionSeconds,
+  });
 
   const cookieStore = await cookies();
 
@@ -50,7 +57,7 @@ export const loginUser = async (formData: FormData) => {
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24,
+    maxAge: sessionSeconds,
   });
 
   redirect("/");
