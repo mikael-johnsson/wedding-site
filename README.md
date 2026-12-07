@@ -109,7 +109,7 @@ Totals are always computed from the _unfiltered_ collection, using `lib/weddingD
 
 ### Contact email
 
-`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route sends `components/EmailTemplate.tsx` through Resend (`lib/resend.ts`) to the addresses in `EMAIL_TO`. The recipients are kept in the environment, not in code, because the repo is public.
+`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route sends `components/EmailTemplate.tsx` through Resend (`lib/resend.ts`) to the addresses in `EMAIL_TO`. The recipients are kept in the environment, not in code, because the repo is public. The route rejects (400) any request where a field is missing, not a string, empty or longer than the limits in `lib/emailLimits.ts` (the same limits are used as `maxLength` in the form). The guest's address is set as `replyTo`, so replying from the inbox answers the guest.
 
 ### Database connection
 

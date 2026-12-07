@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Dispatch, SetStateAction, SubmitEvent, useState } from "react";
+import { emailFieldLimits } from "../lib/emailLimits";
 
 // Phones: label above the field, full width. From sm: up: label and field side by side.
 const rowClasses = "flex flex-col gap-1 sm:flex-row sm:justify-between";
@@ -61,6 +62,7 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 						<label htmlFor="name">Namn:</label>
 						<input
 							id="name"
+							maxLength={emailFieldLimits.name}
 							name="name"
 							className={fieldClasses}
 							required
@@ -70,6 +72,7 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 						<label htmlFor="email">Email:</label>
 						<input
 							id="email"
+							maxLength={emailFieldLimits.email}
 							name="email"
 							type="email"
 							className={fieldClasses}
@@ -80,6 +83,7 @@ const EmailModal = ({ setIsModalOpen }: EmailModalProps) => {
 						<label htmlFor="message">Meddelande:</label>
 						<textarea
 							id="message"
+							maxLength={emailFieldLimits.message}
 							name="message"
 							rows={4}
 							className={fieldClasses}
