@@ -34,13 +34,25 @@ const OSAPage = () => {
 	const status = (searchParams.get("submitted") as SubmissionStatus) || null;
 	const message = submissionMessages[status];
 
+	// When the server confirms a saved RSVP, the next submission (e.g. another
+	// person on the same phone) needs a fresh token. Reusing the old one would make
+	// the server treat it as a duplicate and silently skip saving it.
+	// This is React's "adjust state when a value changes" pattern: comparing with
+	// the previous status during render, instead of setting state in an effect.
+	const [previousStatus, setPreviousStatus] = useState(status);
+	if (status !== previousStatus) {
+		setPreviousStatus(status);
+		if (status === "osaSuccess" || status === "osaDeclined") {
+			setSubmissionToken(crypto.randomUUID());
+		}
+	}
+
 	useEffect(() => {
 		if (status === "osaSuccess") {
 			toast.success(message);
 		} else if (status === "osaDeclined") {
 			toast.error(message);
 		}
-
 		window.history.replaceState(
 			null,
 			"",

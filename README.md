@@ -86,11 +86,11 @@ PersonInfo {
 
 ### RSVP submission
 
-1. `OSAPage` (client) generates `crypto.randomUUID()` in a mount-only effect and stores it as a hidden `submissionToken` field. The submit button stays disabled until the token exists and while `useFormStatus().pending` is true.
+1. `OSAPage` (client) generates `crypto.randomUUID()` the first time the form is opened and stores it as a hidden `submissionToken` field. The submit button stays disabled until the token exists and while `useFormStatus().pending` is true.
 2. The form posts `FormData` straight to the `saveGuestRsvp` server action.
 3. The action trims strings, parses checkbox groups with `FormData.getAll`, validates the token against a UUID regex and requires a name for the primary guest (and the plus-one if enabled). `numberOfGuests` is computed from the `attending` flags.
 4. `GuestModel.create(...)` inserts the document.
-5. The action redirects to `/?submitted=<status>`. `OSAPage` reads that query param, shows a toast and then clears the param with `history.replaceState`.
+5. The action redirects to `/?submitted=<status>`. `OSAPage` reads that query param, shows a toast and then clears the param with `history.replaceState`. On success or decline it also generates a fresh token, because the redirect keeps the component's state: without a new token, a second RSVP sent from the same page would be treated as a duplicate and silently not saved.
 
 **Idempotency:** the unique sparse index on `submissionToken` is the real guarantee against duplicates (double clicks, retries, concurrent invocations). On a Mongo duplicate-key error (`code 11000`) the action looks up the existing document and redirects to the same success/declined status without inserting again. The index is _sparse_ so legacy documents without a token remain valid. Validation failures happen before the insert, so they do not consume the token. See `planning/features.md` for the full plan.
 
