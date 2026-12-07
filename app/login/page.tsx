@@ -1,6 +1,16 @@
 import { loginUser } from "../actions/UserActions";
 
-const LoginPage = () => {
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+/**
+ * Admin login form. loginUser redirects back here with ?error=invalid when the
+ * username or password is wrong, and then we show a message above the button.
+ */
+const LoginPage = async ({ searchParams }: LoginPageProps) => {
+  const { error } = await searchParams;
+
   return (
     <main className="min-h-screen flex justify-center">
       <form
@@ -39,6 +49,13 @@ const LoginPage = () => {
             required
           />
         </div>
+
+        {error === "invalid" && (
+          // role="alert" makes screen readers announce the message right away
+          <p role="alert" className="text-red-700">
+            Fel användarnamn eller lösenord.
+          </p>
+        )}
 
         <button
           className="hover:cursor-pointer bg-text-black hover:bg-black text-bg-primary font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-60"

@@ -19,14 +19,19 @@ export const loginUser = async (formData: FormData) => {
   const username = formData.get("username") as string;
   const password = formData.get("password") as string;
 
+  // A wrong username or password is a normal user mistake, not a crash: send
+  // them back to the login page with a flag so it can show a message.
+  // Both cases use the same flag so attackers can't tell which part was wrong.
+  const invalidLoginPath = "/login?error=invalid";
+
   await connectDB();
   const user = await UserModel.findOne({ username });
   if (!user) {
-    throw new Error("Invalid username or password");
+    redirect(invalidLoginPath);
   }
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) {
-    throw new Error("Invalid username or password");
+    redirect(invalidLoginPath);
   }
 
   const jwtSecret = process.env.JWT_SECRET;
