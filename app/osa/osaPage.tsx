@@ -50,7 +50,7 @@ const OSAPage = () => {
 	useEffect(() => {
 		if (status === "osaSuccess") {
 			toast.success(message);
-		} else if (status === "osaDeclined") {
+		} else if (status === "osaDeclined" || status === "osaError") {
 			toast.error(message);
 		}
 		window.history.replaceState(
