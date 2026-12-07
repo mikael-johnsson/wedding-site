@@ -5,6 +5,7 @@ import { connectDB } from "../lib/db";
 import GuestModel, { WeddingDay } from "../models/Guest";
 import { revalidatePath } from "next/cache";
 import { checkAuth } from "./UserActions";
+import { rsvpFieldLimits } from "../lib/rsvpLimits";
 
 type PersonInput = {
 	name: string;
@@ -33,10 +34,22 @@ const isDuplicateKeyError = (error: unknown): error is { code: number } => {
 	);
 };
 
-const readString = (formData: FormData, key: string) => {
+/**
+ * Reads a trimmed text field. Throws if it is longer than maxLength, which sends
+ * the guest to the osaError toast (only possible when bypassing the form).
+ */
+const readString = (
+	formData: FormData,
+	key: string,
+	maxLength: number = rsvpFieldLimits.text,
+) => {
 	const value = formData.get(key);
+	const trimmed = typeof value === "string" ? value.trim() : "";
 
-	return typeof value === "string" ? value.trim() : "";
+	if (trimmed.length > maxLength) {
+		throw new Error(`${key} is longer than ${maxLength} characters`);
+	}
+	return trimmed;
 };
 
 const readBoolean = (formData: FormData, key: string) => {
@@ -56,7 +69,7 @@ const readDays = (formData: FormData, key: string): WeddingDay[] => {
 
 const readPerson = (formData: FormData, prefix: string): PersonInput => {
 	return {
-		name: readString(formData, `${prefix}Name`),
+		name: readString(formData, `${prefix}Name`, rsvpFieldLimits.name),
 		attending: readBoolean(formData, `${prefix}Attending`),
 		allergies: readString(formData, `${prefix}Allergies`),
 		mealChoice: readString(formData, `${prefix}MealChoice`),
@@ -65,7 +78,7 @@ const readPerson = (formData: FormData, prefix: string): PersonInput => {
 		daysAttending: readDays(formData, `${prefix}DaysAttending`),
 		daysOvernighting: readDays(formData, `${prefix}DaysOvernighting`),
 		transport: readString(formData, `${prefix}Transport`),
-		email: readString(formData, `${prefix}Email`),
+		email: readString(formData, `${prefix}Email`, rsvpFieldLimits.email),
 	};
 };
 
