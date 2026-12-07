@@ -10,7 +10,7 @@ Wedding website for a happy couple getting married in 2027. It is a single-page 
 | Language    | TypeScript                                                              |
 | Styling     | Tailwind CSS 4 (`@tailwindcss/postcss`), design tokens in `app/styles/` |
 | Database    | MongoDB via Mongoose 9                                                  |
-| Email       | Nodemailer (Gmail SMTP), HTML rendered with `react-email`               |
+| Email       | Resend, HTML rendered with `react-email`                                |
 | PDF         | `pdfkit`, generated server-side                                         |
 | UI feedback | `sonner` toasts                                                         |
 
