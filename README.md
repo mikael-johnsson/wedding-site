@@ -34,7 +34,7 @@ app/
 │   └── pdf/route.ts      POST: renders the guest list as a PDF
 ├── components/           Header, GuestCard, PDFButton, EmailModal, CountdownClock, ...
 ├── models/               Mongoose schemas + TypeScript types/DTOs
-├── lib/                  db connection, mail transport, stats helpers
+├── lib/                  db connection, Resend client, stats helpers
 └── styles/               CSS variables and Tailwind theme tokens
 planning/                 Feature plans (e.g. duplicate-RSVP prevention)
 skills/                   Project-specific agent skills
@@ -109,7 +109,7 @@ Totals are always computed from the _unfiltered_ collection, using `lib/weddingD
 
 ### Contact email
 
-`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route verifies the Nodemailer transport, renders `components/EmailTemplate.tsx` to HTML with `react-email`'s `render` and sends it through Gmail SMTP.
+`EmailModal` posts `{ name, email, message }` to `POST /api/email`. The route sends `components/EmailTemplate.tsx` through Resend (`lib/resend.ts`) to the addresses in `EMAIL_TO`. The recipients are kept in the environment, not in code, because the repo is public.
 
 ### Database connection
 
@@ -123,11 +123,11 @@ Environment variables (read from `.env.local`):
 | --------------------- | -------------------------------------------------------------------- |
 | `MONGODB_URI`         | MongoDB connection string (app throws on startup if missing)         |
 | `JWT_SECRET`          | Signing and verifying auth tokens                                    |
-| `GOOGLE_APP_PASSWORD` | Gmail SMTP app password for Nodemailer                               |
-| `RESEND_API_KEY`      | Present, and `resend` is a dependency, but no code currently uses it |
+| `RESEND_API_KEY`      | Sending the contact email through Resend                             |
+| `EMAIL_FROM`          | Sender address; must be on the domain verified in Resend             |
+| `EMAIL_TO`            | Comma-separated recipients of the contact email                      |
 
 ## Known limitations
 
 - `/api/pdf` is not authenticated and trusts the guest data sent in the request body.
-- The sender address in `lib/EmailTransporter.ts` is hard-coded rather than read from the environment.
 - Schema changes are not migrated. Documents created before a model change (for example without `daysAttending` or `submissionToken`) may be missing fields, so code must tolerate `undefined` for those.
