@@ -28,6 +28,13 @@ export async function connectDB(): Promise<typeof mongoose> {
     cached.promise = mongoose.connect(MONGODB_URI).then((m) => m);
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    // Forget the failed attempt. Otherwise the rejected promise stays cached and
+    // every later request fails instantly until the server restarts.
+    cached.promise = null;
+    throw error;
+  }
   return cached.conn;
 }
