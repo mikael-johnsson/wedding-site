@@ -7,26 +7,8 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-/**
- * Creates a new user
- * @param formData FormData containing username and password
- * @returns a promise resolving to the created user DTO
- */
-export const createUser = async (formData: FormData) => {
-  const username = formData.get("username") as string;
-  const password = formData.get("password") as string;
-
-  await connectDB();
-  const existingUser = await UserModel.findOne({ username });
-  if (existingUser) {
-    throw new Error("Username already exists");
-  }
-  const hashedPassword = await bcrypt.hash(password, 10);
-  await UserModel.create({
-    username,
-    password: hashedPassword,
-  });
-};
+// There is intentionally no "create user" action: the admin account already exists,
+// and every exported server action is a public endpoint anyone could call.
 
 /**
  * Logs in a user

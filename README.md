@@ -25,10 +25,10 @@ app/
 ├── osa/                  RSVP form (client) + formComponents/
 ├── helgen/ boende/ toast/ gifts/   Static content sections of the home page
 ├── guests/page.tsx       Admin guest list (server component, auth-gated)
-├── login/ signup/        Auth forms
+├── login/                Admin login form (no signup: admin accounts are created directly in the database)
 ├── actions/
 │   ├── GuestActions.ts   saveGuestRsvp, deleteGuest
-│   └── UserActions.ts    createUser, loginUser, checkAuth
+│   └── UserActions.ts    loginUser, checkAuth
 ├── api/
 │   ├── email/route.ts    POST: sends a message from the "toast" contact form
 │   └── pdf/route.ts      POST: renders the guest list as a PDF
@@ -128,7 +128,7 @@ Environment variables (read from `.env.local`):
 
 ## Known limitations
 
-- `deleteGuest` and `createUser` server actions do not check authentication themselves. Only the `/guests` page rendering is gated, and Server Actions are publicly callable endpoints. Auth checks should be added inside the actions (and `/signup` should be restricted or removed once the admin user exists).
+- The `deleteGuest` server action does not check authentication itself. Only the `/guests` page rendering is gated, and Server Actions are publicly callable endpoints. An auth check should be added inside the action.
 - `/api/pdf` is not authenticated and trusts the guest data sent in the request body.
 - The sender address in `lib/EmailTransporter.ts` is hard-coded rather than read from the environment.
 - Schema changes are not migrated. Documents created before a model change (for example without `daysAttending` or `submissionToken`) may be missing fields, so code must tolerate `undefined` for those.
